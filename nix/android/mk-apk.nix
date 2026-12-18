@@ -34,6 +34,17 @@
   # consumer building another Qt passes its own, regenerated with its APK's
   # `.mitmCache.updateScript` (which writes back to this path).
   gradleLock ? ./deps.json,
+  # Whether the APK is debuggable (`run-as`, and Qt's loader applies an intent's extra env vars
+  # and arguments). Default true, as before; an APK people install passes false.
+  debuggable ? true,
+  # The signing key. The default is this repository's public debug key: anyone can sign an
+  # "update" with it, so an APK people install passes its own.
+  signing ? {
+    storeFile = ./debug.keystore;
+    storePassword = "android";
+    keyAlias = "androiddebugkey";
+    keyPassword = "android";
+  },
   meta ? { },
 }:
 
@@ -82,10 +93,10 @@ stdenv.mkDerivation (finalAttrs: {
     "-Pandroid.builder.sdkDownload=false"
     # AGP's default debug config reads `user.home` from the passwd entry, not
     # $HOME, so in the sandbox it would silently generate a fresh key per build.
-    "-Pandroid.injected.signing.store.file=${./debug.keystore}"
-    "-Pandroid.injected.signing.store.password=android"
-    "-Pandroid.injected.signing.key.alias=androiddebugkey"
-    "-Pandroid.injected.signing.key.password=android"
+    "-Pandroid.injected.signing.store.file=${signing.storeFile}"
+    "-Pandroid.injected.signing.store.password=${signing.storePassword}"
+    "-Pandroid.injected.signing.key.alias=${signing.keyAlias}"
+    "-Pandroid.injected.signing.key.password=${signing.keyPassword}"
   ];
 
   # nixpkgs' default nixDownloadDeps resolves every configuration, and under
@@ -156,6 +167,11 @@ stdenv.mkDerivation (finalAttrs: {
     android.useAndroidX=true
     EOF
     echo "sdk.dir=${androidPkgs.sdkRoot}" > android-build/local.properties
+    ${lib.optionalString (!debuggable) ''
+      # The debug build type, not debuggable: no new gradle dependencies (assembleRelease would
+      # need lint's), and the APK is signed by `signing` as before.
+      printf '\nandroid { buildTypes { debug { debuggable false } } }\n' >> android-build/build.gradle
+    ''}
 
     # The JVM derives user.home from the passwd entry, which on a darwin build
     # platform is the unwritable /var/empty; AGP creates .android under it.

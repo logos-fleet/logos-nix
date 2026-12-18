@@ -150,11 +150,17 @@ pkgs.mkQtAndroidApk {
   target = "my_app";               # the qt_add_executable target
   packageName = "io.logos.myapp";  # equals the target's QT_ANDROID_PACKAGE_NAME
   # abi ? androidPkgs.abi; qtModules ? [ qtbase qtdeclarative qtsvg ]
+  # gradleLock ? ./nix/android/deps.json; debuggable ? true; signing ? { the debug key }
 }
 ```
 
 `$out/<pname>-<version>.apk` is signed with the committed debug key
-(`nix/android/debug.keystore`) and installs with `adb install -r -g`. Every
+(`nix/android/debug.keystore`) unless `signing` names another
+(`{ storeFile; storePassword; keyAlias; keyPassword; }`), and installs with
+`adb install -r -g`. It is debuggable unless `debuggable = false`: a debuggable
+APK lets `run-as` read its data, and Qt's loader applies an intent's extra
+environment variables and arguments. An APK people install passes
+`debuggable = false` and its own key. Every
 shipped `.so` is read with `llvm-readelf` and the build fails if any `DT_NEEDED`
 is neither packaged nor in the NDK's stub libraries for the target API level.
 That gate sees link-time `DT_NEEDED` only, never a `dlopen`, which is exactly
