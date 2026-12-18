@@ -147,6 +147,7 @@ stdenv.mkDerivation (finalAttrs: {
     qtTargetAbiList=${abi}
     qtGradlePluginType=com.android.application
     legacyPackaging=false
+    android.useAndroidX=true
     EOF
     echo "sdk.dir=${androidPkgs.sdkRoot}" > android-build/local.properties
 
