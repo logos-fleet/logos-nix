@@ -29,6 +29,11 @@
   nativeBuildInputs ? [ ],
   buildInputs ? [ ],
   cmakeFlags ? [ ],
+  # The gradle lock (`gradle.fetchDeps` data). It locks Qt's gradle template, so
+  # it follows the Qt version: ./deps.json serves this repository's own Qt; a
+  # consumer building another Qt passes its own, regenerated with its APK's
+  # `.mitmCache.updateScript` (which writes back to this path).
+  gradleLock ? ./deps.json,
   meta ? { },
 }:
 
@@ -88,11 +93,12 @@ stdenv.mkDerivation (finalAttrs: {
   gradleUpdateTask = "assembleDebug";
 
   # The lock is for Qt's gradle template, not the app, so one file serves every
-  # consumer. Regenerate from the repo root with any consumer's
-  # `.mitmCache.updateScript`; the store-relative path resolves to nix/android/deps.json.
+  # consumer on the same Qt. Regenerate from the repo root with any such
+  # consumer's `.mitmCache.updateScript`; the store-relative path resolves to
+  # the file `gradleLock` names (nix/android/deps.json by default).
   mitmCache = gradle.fetchDeps {
     pkg = finalAttrs.finalPackage;
-    data = ./deps.json;
+    data = gradleLock;
     # The update script binds only /nix, /tmp, /proc and /dev; make and ninja
     # both run through /bin/sh.
     bwrapFlags = ''--ro-bind "$PWD" "$PWD" --ro-bind ${buildPackages.bash}/bin/sh /bin/sh'';

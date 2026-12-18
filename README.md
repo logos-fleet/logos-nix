@@ -202,7 +202,10 @@ must add a per-ABI `libssl`/`libcrypto` via `QT_ANDROID_EXTRA_LIBS`.
 
 `nix/android/deps.json` is the `gradle.fetchDeps` lockfile, and the only part
 of an APK build that ever touches the network. It locks Qt's gradle template,
-not any app, so one file serves every `mkQtAndroidApk` consumer. The build
+not any app, so one file serves every `mkQtAndroidApk` consumer on this
+repository's Qt. A consumer that builds the cross scopes from its own nixpkgs
+(another Qt, another gradle template) keeps its own lock and passes it as
+`gradleLock`; its APK's `.mitmCache.updateScript` regenerates that file. The build
 itself runs in the ordinary sandbox with no network at all: nixpkgs' `mitmCache`
 hook starts a local `mitm-cache` proxy that replays this file, and gradle is
 pointed at it. Regenerate (never hand-edit) from the repo root with:
