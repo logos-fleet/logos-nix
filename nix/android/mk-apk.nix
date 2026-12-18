@@ -59,6 +59,10 @@ let
   gradle = buildPackages.gradle_9;
   jdk = buildPackages.jdk;
   buildTools = "${androidPkgs.sdkRoot}/build-tools/${androidPkgs.buildToolsVersion}";
+  # The debug build type, not debuggable, and signed by `signing` as before. A non-debuggable
+  # variant runs lintVital, whose lint-gradle the lock does not hold: off (checkReleaseBuilds).
+  # Empty by default, so a debuggable APK's derivation is the same as before the option.
+  nonDebuggable = lib.optionalString (!debuggable) "\nprintf '\\nandroid { buildTypes { debug { debuggable false } }\\n  lint { checkReleaseBuilds false } }\\n' >> android-build/build.gradle";
 in
 stdenv.mkDerivation (finalAttrs: {
   inherit pname version src;
@@ -166,13 +170,7 @@ stdenv.mkDerivation (finalAttrs: {
     legacyPackaging=false
     android.useAndroidX=true
     EOF
-    echo "sdk.dir=${androidPkgs.sdkRoot}" > android-build/local.properties
-    ${lib.optionalString (!debuggable) ''
-      # The debug build type, not debuggable, and signed by `signing` as before. A non-debuggable
-      # variant runs lintVital, whose lint-gradle the lock does not hold: off (checkReleaseBuilds).
-      printf '\nandroid { buildTypes { debug { debuggable false } }\n  lint { checkReleaseBuilds false } }\n' \
-        >> android-build/build.gradle
-    ''}
+    echo "sdk.dir=${androidPkgs.sdkRoot}" > android-build/local.properties${nonDebuggable}
 
     # The JVM derives user.home from the passwd entry, which on a darwin build
     # platform is the unwritable /var/empty; AGP creates .android under it.
