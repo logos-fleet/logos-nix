@@ -66,18 +66,21 @@ in
       };
     in
     {
-      qtbase = mkQtModule {
+      qtbase = mkQtModule ({
         pname = "qtbase";
         # Xcode 27's clang answers __has_builtin(__yield) yet leaves __yield
         # undeclared unless <arm_acle.h> is included, so Qt 6.10's qyieldcpu.h
         # fails with -Werror,-Wimplicit-function-declaration. On Apple the
         # header's later __builtin_arm_yield() branch emits the same `yield`.
+        # Qt 6.11 checks __builtin_arm_yield first, so only older Qt is patched
+        # (a 6.11 build keeps its derivation).
+      } // final.lib.optionalAttrs (final.lib.versionOlder qprev.qtbase.version "6.11") {
         postPatch = ''
           substituteInPlace src/corelib/thread/qyieldcpu.h \
             --replace-quiet '#if __has_builtin(__yield)' \
                             '#if __has_builtin(__yield) && !defined(__APPLE__)'
         '';
-      };
+      });
 
       qtshadertools = mkQtModule {
         pname = "qtshadertools";
