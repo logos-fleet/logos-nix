@@ -325,8 +325,12 @@ lib.optionalAttrs isCross {
             fixQtModulePaths  "$dev/mkspecs/modules"
             fixQtBuiltinPaths "$out" '*.pr?'
 
-            substituteInPlace "''${!outputDev}/nix-support/setup-hook" \
-              --replace-fail "@qtbaseOut@" $out
+            # Older pins template the dev setup-hook with @qtbaseOut@; newer ones
+            # (Basecamp's, Qt 6.10.2) no longer do.
+            hook="''${!outputDev}/nix-support/setup-hook"
+            if [ -f "$hook" ] && grep -q "@qtbaseOut@" "$hook"; then
+              substituteInPlace "$hook" --replace-fail "@qtbaseOut@" $out
+            fi
           '';
 
           # separateDebugInfo splits with the build platform's objcopy; the
