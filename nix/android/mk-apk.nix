@@ -61,8 +61,12 @@ let
   buildTools = "${androidPkgs.sdkRoot}/build-tools/${androidPkgs.buildToolsVersion}";
   # The debug build type, not debuggable, and signed by `signing` as before. A non-debuggable
   # variant runs lintVital, whose lint-gradle the lock does not hold: off (checkReleaseBuilds).
-  # Empty by default, so a debuggable APK's derivation is the same as before the option.
-  nonDebuggable = lib.optionalString (!debuggable) "\nprintf '\\nandroid { buildTypes { debug { debuggable false } }\\n  lint { checkReleaseBuilds false } }\\n' >> android-build/build.gradle";
+  # Its packaging (packageDebug) ran out of gradle's default 512 MiB heap on a large APK, so it
+  # gets 4 GiB. Empty by default, so a debuggable APK's derivation is the same as before the option.
+  nonDebuggable = lib.optionalString (!debuggable) (
+    "\nprintf '\\nandroid { buildTypes { debug { debuggable false } }\\n  lint { checkReleaseBuilds false } }\\n' >> android-build/build.gradle"
+    + "\necho org.gradle.jvmargs=-Xmx4g >> android-build/gradle.properties"
+  );
 in
 stdenv.mkDerivation (finalAttrs: {
   inherit pname version src;
