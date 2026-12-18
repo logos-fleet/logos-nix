@@ -168,9 +168,10 @@ stdenv.mkDerivation (finalAttrs: {
     EOF
     echo "sdk.dir=${androidPkgs.sdkRoot}" > android-build/local.properties
     ${lib.optionalString (!debuggable) ''
-      # The debug build type, not debuggable: no new gradle dependencies (assembleRelease would
-      # need lint's), and the APK is signed by `signing` as before.
-      printf '\nandroid { buildTypes { debug { debuggable false } } }\n' >> android-build/build.gradle
+      # The debug build type, not debuggable, and signed by `signing` as before. A non-debuggable
+      # variant runs lintVital, whose lint-gradle the lock does not hold: off (checkReleaseBuilds).
+      printf '\nandroid { buildTypes { debug { debuggable false } }\n  lint { checkReleaseBuilds false } }\n' \
+        >> android-build/build.gradle
     ''}
 
     # The JVM derives user.home from the passwd entry, which on a darwin build
